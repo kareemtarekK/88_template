@@ -1,260 +1,133 @@
-import {
-  AbsoluteFill,
-  Audio,
-  interpolate,
-  spring,
-  useCurrentFrame,
-  useVideoConfig,
-} from 'remotion';
+import React from 'react';
+import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { z } from 'zod';
-import { useTextSplitter } from '../lib/useTextSplitter';
-import { colorVar } from '../lib/helpers';
-import { HEIGHT, WIDTH } from '../lib/consts';
 import { BackgroundProps } from '../backgrounds';
-import { TextCharsFromRightToLeftWithRotation } from '../components/animations/TextCharsFromRightToLeftWithRotation';
-import { getBoundingBox } from '@remotion/paths';
-import { useTransitionProgress } from '@remotion/transitions';
 
 export const scene1Schema = z.object({
-  logo: z.string(),
   title: z.string(),
-  subtitle: z.string().optional(),
-  voiceOver: z.string(),
 });
-type Scene1Props = z.infer<typeof scene1Schema> & { background: BackgroundProps };
 
-const AnimatedCup = ({ arcAngle = -30, scale }: { arcAngle?: number; scale: number }) => {
+type Scene1Props = z.infer<typeof scene1Schema> & {
+  background: BackgroundProps;
+};
+
+const Scene1: React.FC<Scene1Props> = ({ title }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
 
-  // Constants for the cup shape
-  const centerX = WIDTH / 2;
-  const centerY = HEIGHT / 2;
-  const arcRadius = (Math.min(WIDTH, HEIGHT) / 2 - 100) * scale;
-  const bottomY = centerY + 900;
-  const maxAngle = 90;
-
-  // Animate the angle using spring
-  const progress = spring({
-    frame,
+  const fade = spring({
     fps,
-    from: 1,
-    to: 0,
+    frame,
     config: {
-      damping: 200,
+      damping: 100,
+      stiffness: 120,
     },
-    durationInFrames,
   });
 
-  const openingAngle = interpolate(progress, [0, 1], [60, maxAngle], {
+  const titleY = interpolate(fade, [0, 1], [40, 0]);
+  const opacityOut = interpolate(frame, [90, 120], [1, 0], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
-
-  console.log(openingAngle, 'openingAngle');
-
-  // Convert arcAngle to radians
-  const arcAngleRad = arcAngle * (Math.PI / 180);
-
-  // Calculate points for the cup shape
-  const calculatePoint = (angle: number) => {
-    const totalAngle = arcAngleRad + angle;
-    return {
-      x: centerX + arcRadius * Math.cos(totalAngle),
-      y: centerY + arcRadius * Math.sin(totalAngle),
-    };
-  };
-
-  const leftAngle = -Math.PI / 2 - openingAngle * (Math.PI / 180);
-  const rightAngle = -Math.PI / 2 + openingAngle * (Math.PI / 180);
-
-  const leftTop = calculatePoint(leftAngle);
-  const rightTop = calculatePoint(rightAngle);
-
-  const leftBottom = {
-    x: leftTop.x - (bottomY - leftTop.y) * Math.tan(leftAngle + arcAngleRad),
-    y: bottomY,
-  };
-
-  const rightBottom = {
-    x: rightTop.x - (bottomY - rightTop.y) * Math.tan(rightAngle + arcAngleRad),
-    y: bottomY,
-  };
-
-  // Construct the SVG path
-  const cupPath = `
-    M ${leftTop.x}, ${leftTop.y} 
-    A ${arcRadius}, ${arcRadius} 0 0 1 ${rightTop.x}, ${rightTop.y}
-    L ${rightBottom.x}, ${rightBottom.y}
-    L ${leftBottom.x}, ${leftBottom.y}
-    Z
-  `;
-
-  return (
-    <path
-      d={cupPath}
-      fill="url(#greyGradient)"
-      transform={`rotate(${arcAngle}, ${centerX}, ${centerY}) `}
-    />
-  );
-};
-
-const Scene1: React.FC<Scene1Props> = (props) => {
-  // we make the text conform to available width, fontFamily, fontWeight, and fontSize and add \n to the text
-  const titleSplit = useTextSplitter({
-    text: props.title.toUpperCase(),
-    fontSize: 200,
-    fontWeight: '800',
-    letterSpacing: '6px',
-    maxLines: 1,
-    maxWidth: 1000,
-  });
-
-  const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
-
-  const radius = Math.min(WIDTH, HEIGHT) / 2 + 100;
-  const circumference = 2 * Math.PI * radius;
-
-  const slowScale = spring({
-    frame: frame,
-    fps,
-    from: 0,
-    to: 1,
-    config: {
-      damping: 100,
-      stiffness: 50,
-    },
-  });
-
-  const fastScale = spring({
-    frame,
-    fps,
-    from: 1,
-    to: 1.6,
-    delay: 100,
-    config: {
-      damping: 100,
-      stiffness: 200,
-    },
-  });
-
-  const scale = interpolate(frame, [0, 30, 120], [0.3, slowScale, fastScale], {
-    extrapolateRight: 'clamp',
-  });
-
-  const progress = interpolate(frame, [0, durationInFrames - 30], [1, 0], {
-    extrapolateRight: 'clamp',
-  });
-
-  const rotation = interpolate(frame, [0, durationInFrames - 30], [-170, -90], {
-    extrapolateRight: 'clamp',
-  });
-
-  const opacity = spring({
-    frame,
-    fps,
-    from: 0.3,
-    to: 1,
-    delay: 100,
-    config: {
-      damping: 100,
-      stiffness: 200,
-    },
-  });
-
-  const strokeDashoffset = circumference * progress;
-  const { entering } = useTransitionProgress();
-  const blur = interpolate(entering, [0, 0.6], [10, 0], {
+  const lineWidth = interpolate(frame, [0, 40], [0, 500], {
     extrapolateRight: 'clamp',
   });
 
   return (
     <AbsoluteFill
       style={{
-        display: 'flex',
+        backgroundColor: '#000',
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: colorVar('background'),
-        filter: `blur(${blur}px)`,
+        overflow: 'hidden',
       }}
     >
-      <Audio src={props.voiceOver} />
-      <div
+      {/* Chalk Lines */}
+
+      <svg
+        width="100%"
+        height="100%"
         style={{
-          textAlign: 'center',
-          width: WIDTH,
-          height: HEIGHT,
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          ...titleSplit.style,
-          color: colorVar('primaryText'),
+          position: 'absolute',
         }}
       >
-        <AbsoluteFill>
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080">
-            <defs>
-              <linearGradient id="circumference">
-                <stop offset="0%" stopOpacity="1" stopColor="#4ea3d2" />
-                <stop offset="100%" stopOpacity="0.8" stopColor="#4ea3d2" />
-              </linearGradient>
+        <path
+          d={`M300 420 L${300 + lineWidth} 420`}
+          stroke="white"
+          strokeWidth="5"
+          strokeLinecap="round"
+          strokeDasharray="12 8"
+          fill="none"
+        />
 
-              <linearGradient id="greyGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#D9DADA" stopOpacity="0.5" />
-                <stop offset="40%" stopColor="#D9DADA" stopOpacity="0.1" />
-                <stop offset="60%" stopColor="#D9DADA" stopOpacity="0" />
-                <stop offset="100%" stopColor="#D9DADA" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            <AnimatedCup scale={scale} />
-            <g
-              transform={`
-              scale(-1, 1) 
-              translate(-${WIDTH}, 0) 
-              rotate(${rotation}, ${WIDTH / 2} ${HEIGHT / 2})`}
-            >
-              <circle
-                r={radius}
-                cx={WIDTH / 2}
-                cy={HEIGHT / 2}
-                fill="none"
-                transform={`
-                  scale(${scale})
-              `}
-                style={{
-                  transformOrigin: 'center',
-                }}
-                strokeLinecap="round"
-                strokeDasharray={circumference}
-                strokeDashoffset={strokeDashoffset}
-                strokeWidth="180"
-                stroke="url(#circumference)"
-              />
-            </g>
-          </svg>
-        </AbsoluteFill>
-      </div>
-      <AbsoluteFill>
-        <div
-          style={{
-            textAlign: 'center',
-            width: WIDTH,
-            height: HEIGHT,
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            alignItems: 'center',
-            ...titleSplit.style,
-          }}
-        >
-          <img src={props.logo} style={{ height: 100, width: 'auto' }} />
-          <TextCharsFromRightToLeftWithRotation
-            text={titleSplit.text}
-            color={colorVar('primaryText')}
-          />
-        </div>
-      </AbsoluteFill>
+        <path
+          d={`M1120 700 L${1120 + lineWidth} 700`}
+          stroke="white"
+          strokeWidth="5"
+          strokeLinecap="round"
+          strokeDasharray="12 8"
+          fill="none"
+        />
+
+        <path
+          d={`M250 520 L${250 + lineWidth} 520`}
+          stroke="white"
+          strokeWidth="3"
+          strokeDasharray="10 10"
+          opacity=".7"
+        />
+
+        <path
+          d={`M1150 350 L${1150 + lineWidth} 350`}
+          stroke="white"
+          strokeWidth="4"
+          strokeDasharray="8 8"
+          opacity=".6"
+        />
+
+        <path
+          d={`M500 860 L${500 + lineWidth} 860`}
+          stroke="white"
+          strokeWidth="3"
+          strokeDasharray="15 10"
+          opacity=".5"
+        />
+      </svg>
+
+      {/* Red Rectangle */}
+
+      <div
+        style={{
+          position: 'absolute',
+          width: 700,
+          height: 700,
+          borderRadius: '50%',
+          background: 'radial-gradient(circle,rgba(255,255,255,.08),transparent 70%)',
+          filter: 'blur(90px)',
+          opacity: 0.5,
+        }}
+      />
+
+      {/* Title */}
+
+      <h1
+        style={{
+          position: 'absolute',
+          top: 470,
+          width: '100%',
+          textAlign: 'center',
+          color: 'white',
+          fontSize: 70,
+          fontWeight: 700,
+          letterSpacing: 6,
+          opacity: fade * opacityOut,
+          transform: `translateY(${titleY}px)`,
+          fontFamily: 'Montserrat',
+          margin: 0,
+        }}
+      >
+        {title}
+      </h1>
     </AbsoluteFill>
   );
 };

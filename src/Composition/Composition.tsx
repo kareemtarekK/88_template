@@ -21,8 +21,6 @@ import { WideSlidePresentation } from '../transitions/WideSlidePresentation';
 import AnimatedBackground from './AnimatedBackground';
 
 export const MainSchema = z.object({
-  audioVolume: z.number(),
-  music: z.string(),
   colors: Colors,
   fonts: Fonts,
   background: BackgroundProps,
@@ -44,8 +42,6 @@ export const MainSchema = z.object({
 type MainProps = z.infer<typeof MainSchema>;
 
 const Main: React.FC<MainProps> = ({
-  audioVolume,
-  music,
   transitionDuration,
   colors,
   background,
@@ -77,7 +73,6 @@ const Main: React.FC<MainProps> = ({
           <AnimatedBackground />
         </AbsoluteFill>
         {/* change the name of your music file in the public folder to match music.mp3  */}
-        <Audio src={music} volume={audioVolume} />
         <TransitionSeries>
           <TransitionSeries.Transition
             presentation={WideSlidePresentation({ direction: 'from-right' })}
@@ -91,8 +86,8 @@ const Main: React.FC<MainProps> = ({
               height: HEIGHT,
               width: WIDTH,
               rotation: 90,
-              backgroundColor: "#4ea3d2",  // Change this color as needed
-              strokeColor: "#ffffff"  // Change this color as needed
+              backgroundColor: '#4ea3d2', // Change this color as needed
+              strokeColor: '#ffffff', // Change this color as needed
             })}
             timing={linearTiming({ durationInFrames: transitionDuration })}
           />
@@ -104,8 +99,8 @@ const Main: React.FC<MainProps> = ({
               height: HEIGHT,
               width: WIDTH,
               rotation: 90,
-              backgroundColor: "#4ea3d2",  // Change this color as needed
-              strokeColor: "#ffffff"  // Change this color as needed
+              backgroundColor: '#4ea3d2', // Change this color as needed
+              strokeColor: '#ffffff', // Change this color as needed
             })}
             timing={linearTiming({ durationInFrames: transitionDuration })}
           />
@@ -117,8 +112,8 @@ const Main: React.FC<MainProps> = ({
               height: HEIGHT,
               width: WIDTH,
               rotation: 90,
-              backgroundColor: "#ffffff",  // Change this color as needed
-              strokeColor: "blue"  // Change this color as needed
+              backgroundColor: '#ffffff', // Change this color as needed
+              strokeColor: 'blue', // Change this color as needed
             })}
             timing={linearTiming({ durationInFrames: transitionDuration })}
           />
@@ -130,8 +125,8 @@ const Main: React.FC<MainProps> = ({
               height: HEIGHT,
               width: WIDTH,
               rotation: 90,
-              backgroundColor: "#4ea3d2",  // Change this color as needed
-              strokeColor: "#ffffff"  // Change this color as needed
+              backgroundColor: '#4ea3d2', // Change this color as needed
+              strokeColor: '#ffffff', // Change this color as needed
             })}
             timing={linearTiming({ durationInFrames: transitionDuration })}
           />
